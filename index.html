@@ -68,19 +68,54 @@ label{display:block;padding:4px 0;font-size:18px}
 textarea{width:100%;box-sizing:border-box;font-family:monospace;font-size:14px;padding:8px;border:2px solid #cbd5e1;border-radius:10px;margin:8px 0}
 .legend{margin-top:10px;font-size:14px;line-height:1.8}
 .legend span{display:inline-block;padding:2px 8px;border-radius:6px;margin-right:4px}
+
+/* pet, confetti */
+.gamepet{text-align:center;line-height:1}
+.gamepet .crown{font-size:22px;margin-bottom:-4px}
+.gamepet .petface{display:inline-block}
+.gamepet.bounce .petface{animation:petbounce .6s}
+.gamepet.shake .petface{animation:petshake .5s}
+@keyframes petbounce{0%{transform:translateY(0) scale(1)}30%{transform:translateY(-18px) scale(1.15)}60%{transform:translateY(0) scale(.95)}100%{transform:translateY(0) scale(1)}}
+@keyframes petshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+#confetti{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden;z-index:20}
+.cf{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;animation:cfall linear forwards}
+@keyframes cfall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.gamepet.bounce .petface,.gamepet.shake .petface{animation:none}}
+
+/* dots shown after a mistake */
+.sdots{display:grid;gap:3px;justify-content:center;margin:10px 0 4px}
+.sdot{width:10px;height:10px;border-radius:50%;background:var(--main)}
+.sdot.alt{opacity:.5}
+.dotcap{font-size:16px;color:#475569}
+
+/* learning path */
+.bar{height:10px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin:6px 0}
+.bar>div{height:100%;background:#22c55e}
+.pathlocked{opacity:.65}
+.pathcurrent{border:3px solid #f59e0b}
+
+/* weekly summary */
+.sumbar{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:15px}
+.sumbar .lab{width:38px}
+.sumbar .fill{height:14px;background:var(--main);border-radius:4px;min-width:2px}
+.up{color:#15803d;font-weight:bold}
+.down{color:#b91c1c;font-weight:bold}
 </style>
 </head>
 <body>
 
 <header><h1>🏰 Jacob's KIRF Academy</h1></header>
 <div id="toast"></div>
+<div id="confetti"></div>
 
 <!-- HOME -->
 <div id="home" class="screen active">
   <div class="card center">
     <h2>Welcome Back Jacob! <span id="petIcon"></span></h2>
+    <div class="note" id="petLine"></div>
     <div class="stat">⭐ Stars: <span id="stars">0</span></div>
     <div class="stat" id="goalLine"></div>
+    <div class="stat" id="focusLine"></div>
     <div class="stat">🏆 Trophies: <span id="trophycount">0</span></div>
     <div class="stat">🔥 Best Streak: <span id="beststreak">0</span></div>
     <div class="stat">🏅 Best Challenge: <span id="bestscore">0</span></div>
@@ -90,6 +125,7 @@ textarea{width:100%;box-sizing:border-box;font-family:monospace;font-size:14px;p
   <button onclick="showLearn()">📖 Learn</button>
   <button onclick="openMenu('challenge')">⚡ 60 Second Challenge</button>
   <button onclick="showProgress()">📊 My Progress</button>
+  <button onclick="showPath()">🗺️ Learning Path</button>
   <button onclick="showShop()">🛒 Star Shop</button>
   <button onclick="showTrophies()">🏆 Trophy Room</button>
   <button class="secondary" onclick="openSettings()">⚙️ Parent Settings</button>
@@ -120,6 +156,7 @@ textarea{width:100%;box-sizing:border-box;font-family:monospace;font-size:14px;p
     <label><input type="radio" name="astyle" value="type"> ⌨️ Type the answer</label>
     <label><input type="radio" name="astyle" value="choose"> 🔘 Choose from 4 answers</label>
     <label><input type="checkbox" id="speakBox"> 🔊 Read questions aloud</label>
+    <label><input type="checkbox" id="soundBox"> 🔔 Sound effects</label>
   </div>
   <button id="startBtn" onclick="startGame()">Start</button>
   <button class="secondary" onclick="showScreen('home')">Back</button>
@@ -128,6 +165,7 @@ textarea{width:100%;box-sizing:border-box;font-family:monospace;font-size:14px;p
 <!-- GAME -->
 <div id="game" class="screen">
   <div class="card center">
+    <div class="gamepet" id="gamePet"></div>
     <div id="modeTitle"></div>
     <div id="timer"></div>
     <div id="bestLine"></div>
@@ -169,6 +207,33 @@ textarea{width:100%;box-sizing:border-box;font-family:monospace;font-size:14px;p
   <button class="secondary" onclick="showScreen('home')">Back</button>
 </div>
 
+<!-- LEARNING PATH -->
+<div id="path" class="screen">
+  <h2>🗺️ Learning Path</h2>
+  <div class="note">Tables open up in a typical school order. Turn 8 of the 12 facts green (by typing the answers) to unlock the next table!</div>
+  <div id="pathList"></div>
+  <button class="secondary" onclick="showScreen('home')">Back</button>
+</div>
+
+<!-- PARENT -->
+<div id="parent" class="screen">
+  <h2>⚙️ Parent Settings</h2>
+  <button onclick="showSummary()">📈 Weekly Summary</button>
+  <button onclick="showWeakest()">🎯 Weakest Facts</button>
+  <button onclick="showBackup()">💾 Backup / Restore</button>
+  <button onclick="giveStars()">⭐ Give Bonus Stars</button>
+  <button id="unlockBtn" onclick="toggleUnlockAll()">🔓 Unlock all tables: off</button>
+  <button class="secondary" onclick="resetProgress()">🗑️ Reset Progress</button>
+  <button class="secondary" onclick="showScreen('home')">Back</button>
+</div>
+
+<!-- WEEKLY SUMMARY -->
+<div id="summary" class="screen">
+  <h2>📈 Weekly Summary</h2>
+  <div id="summaryBody"></div>
+  <button class="secondary" onclick="showScreen('parent')">Back</button>
+</div>
+
 <!-- BACKUP -->
 <div id="backup" class="screen">
   <h2>💾 Backup &amp; Restore</h2>
@@ -184,7 +249,7 @@ textarea{width:100%;box-sizing:border-box;font-family:monospace;font-size:14px;p
     <textarea id="backupIn" rows="5" placeholder="Paste code here"></textarea>
     <button onclick="restoreBackup()">♻️ Restore progress</button>
   </div>
-  <button class="secondary" onclick="showScreen('home')">Back</button>
+  <button class="secondary" onclick="showScreen('parent')">Back</button>
 </div>
 
 <!-- SHOP -->
@@ -211,6 +276,18 @@ const GOAL_STARS = 3;     // stars for hitting the daily goal
 const ALL_TYPES = ['multiply','divide','missing','sequence','which'];
 const CORE_TABLES = [2,3,4,5,8,10];
 
+// Learning path: tables open in this order (a typical school order)
+const PATH = [10,5,2,3,4,8,6,9,11,7,12];
+const UNLOCK_AT = 8;      // facts of the previous table that must be mastered (green) to open the next
+
+// Pets grow as facts are mastered
+const PET_STAGES = [
+  {min:0,  name:'Baby',     size:44},
+  {min:10, name:'Young',    size:56},
+  {min:30, name:'Grown-up', size:68},
+  {min:60, name:'Champion', size:80, crown:true}
+];
+
 /* ---------- Helpers for facts ---------- */
 function masteredCount(d){
   let c = 0;
@@ -227,6 +304,39 @@ function tableMastered(d, t){
   }
   return true;
 }
+
+/* ---------- Path and pet helpers ---------- */
+function tableMasteredCount(d, t){
+  let c = 0;
+  for(let n=1;n<=12;n++){
+    const f = d.facts[t+'x'+n];
+    if(f && f.lvl>=3) c++;
+  }
+  return c;
+}
+function tableTried(d, t){
+  for(let n=1;n<=12;n++) if(d.facts[t+'x'+n]) return true;
+  return false;
+}
+function isUnlockedByPath(t){
+  const i = PATH.indexOf(t);
+  if(i<=0) return true;
+  if(tableTried(data, t)) return true;      // anything already practised stays open
+  return tableMasteredCount(data, PATH[i-1]) >= UNLOCK_AT;
+}
+function isUnlocked(t){ return !!data.unlockAll || isUnlockedByPath(t); }
+function focusTable(){
+  for(const t of PATH){ if(isUnlocked(t) && tableMasteredCount(data,t) < UNLOCK_AT) return t; }
+  for(const t of PATH){ if(isUnlocked(t) && tableMasteredCount(data,t) < 12) return t; }
+  return PATH[0];
+}
+function petStageIndex(){
+  const m = masteredCount(data);
+  let idx = 0;
+  PET_STAGES.forEach((s,i)=>{ if(m>=s.min) idx = i; });
+  return idx;
+}
+function equippedPet(){ return SHOP.find(i=>i.id===data.equipped.pet) || null; }
 
 /* ---------- Trophies ---------- */
 const TROPHIES = [];
@@ -300,6 +410,15 @@ for(let n=2;n<=12;n++){
   addTrophy('full'+n,    `🟩 Every ${n}× Fact Mastered`, 80, d=>tableMastered(d, n));
 }
 
+// Learning path
+addTrophy('tables3',  '🗺️ 3 Whole Tables Mastered', 100, d=>PATH.filter(t=>tableMastered(d,t)).length>=3);
+addTrophy('tables6',  '🗺️ 6 Whole Tables Mastered', 200, d=>PATH.filter(t=>tableMastered(d,t)).length>=6);
+addTrophy('tables11', '🏰 ALL 11 Tables Mastered!', 500, d=>PATH.filter(t=>tableMastered(d,t)).length>=11);
+
+// Pet growth
+addTrophy('petYoung',    '🐣 Your Pet Grew Up a Bit (10 facts mastered)', 40, d=>masteredCount(d)>=10);
+addTrophy('petChampion', '👑 Champion Pet (60 facts mastered)', 150, d=>masteredCount(d)>=60);
+
 /* ---------- Shop ---------- */
 const SHOP = [
   {id:'pet_dog',     type:'pet', icon:'🐶', name:'Puppy',    cost:50},
@@ -346,7 +465,8 @@ function makeDefaults(){
     owned:[], equipped:{pet:'', theme:'theme_blue'}, vouchers:[],
     facts:{},                       // per-fact progress: {lvl 0-3, right, wrong}
     types:ALL_TYPES.slice(), choiceMode:false, speak:false,
-    learned:[], todayDate:'', todayCount:0, goalDate:'', goalsDone:0, pbCount:0
+    learned:[], todayDate:'', todayCount:0, goalDate:'', goalsDone:0, pbCount:0,
+    sound:true, days:{}, histBase:-1, unlockAll:false
   };
 }
 
@@ -365,6 +485,7 @@ function normalise(saved){
   d.facts = d.facts || {};
   if(!Array.isArray(d.types) || !d.types.length) d.types = ALL_TYPES.slice();
   if(!Array.isArray(d.learned)) d.learned = [];
+  if(!d.days || typeof d.days!=='object') d.days = {};
   return d;
 }
 function save(){
@@ -387,7 +508,7 @@ const $ = id => document.getElementById(id);
 (function(){
   let html = '';
   for(let i=2;i<=12;i++){
-    html += `<label><input type="checkbox" class="tbl" value="${i}"> ${i} Times Table</label>`;
+    html += `<label><input type="checkbox" class="tbl" value="${i}"> <span id="tbl${i}">${i} Times Table</span></label>`;
   }
   $('tableBoxes').innerHTML = html;
   if(!('speechSynthesis' in window)) $('hearBtn').style.display = 'none';
@@ -426,6 +547,7 @@ function refreshHome(){
   $('daystreak').innerText = data.dayStreak || 0;
   const pet = SHOP.find(i=>i.id===data.equipped.pet);
   $('petIcon').innerText = pet ? pet.icon : '';
+  updatePetLines();
   const theme = SHOP.find(i=>i.id===data.equipped.theme);
   document.documentElement.style.setProperty('--main', theme ? theme.color : '#1d4ed8');
 
@@ -484,22 +606,35 @@ function openMenu(mode){
     : 'No timer. Take your time!';
   $('startBtn').innerText = mode==='challenge' ? 'Start 60 Second Challenge' : 'Start Practice';
   document.querySelectorAll('.tbl').forEach(c=>{
-    c.checked = data.tables.includes(parseInt(c.value));
+    const t = parseInt(c.value);
+    const open = isUnlocked(t);
+    c.disabled = !open;
+    c.checked = open && data.tables.includes(t);
+    $('tbl'+t).innerText = t + ' Times Table' + (open ? '' : ' 🔒');
   });
+  const boxes = Array.from(document.querySelectorAll('.tbl'));
+  if(!boxes.some(c=>c.checked)){            // nothing usable ticked: tick the next table on the path
+    const f = focusTable();
+    boxes.forEach(c=>{ if(parseInt(c.value)===f) c.checked = true; });
+  }
+  if(boxes.some(c=>c.disabled)){
+    $('menuNote').innerText += '  🔒 = opens when you master the table before it (see Learning Path).';
+  }
   document.querySelectorAll('.qtype').forEach(c=>{
     c.checked = data.types.includes(c.value);
   });
   document.querySelector('input[name=astyle][value=' + (data.choiceMode ? 'choose' : 'type') + ']').checked = true;
   $('speakBox').checked = !!data.speak;
+  $('soundBox').checked = !!data.sound;
   showScreen('practiceMenu');
 }
 
 function setAllTables(on){
-  document.querySelectorAll('.tbl').forEach(c=>c.checked = on);
+  document.querySelectorAll('.tbl').forEach(c=>c.checked = on && !c.disabled);
 }
 function setCoreTables(){
   document.querySelectorAll('.tbl').forEach(c=>{
-    c.checked = CORE_TABLES.includes(parseInt(c.value));
+    c.checked = CORE_TABLES.includes(parseInt(c.value)) && !c.disabled;
   });
 }
 function getChecked(selector){
@@ -683,6 +818,7 @@ function startGame(customFacts){
     data.types = types;
     data.choiceMode = document.querySelector('input[name=astyle]:checked').value === 'choose';
     data.speak = $('speakBox').checked;
+    data.sound = $('soundBox').checked;
     game.custom = null;
   }
 
@@ -714,6 +850,8 @@ function startGame(customFacts){
   $('streak').innerText = 0;
   $('feedback').innerHTML = '';
   $('bestLine').innerHTML = '';
+  renderGamePet();
+  sfx('start');          // also wakes up the sound system (iPads need a tap first)
   showScreen('game');
 
   if(game.mode==='challenge'){
@@ -761,7 +899,9 @@ function submitAnswer(v){
   if(game.mode==='challenge') game.challengeAnswers++;
 
   const correct = (v === q.answer);
+  const preMastered = masteredCount(data);
   recordFact(q.table, q.n, correct, !!q.choices);
+  recordDay(q.table, q.n, correct, preMastered);
 
   // daily goal
   rollToday();
@@ -771,6 +911,7 @@ function submitAnswer(v){
     data.goalsDone++;
     data.stars += GOAL_STARS;
     toast("🎯 Daily goal complete!  (+" + GOAL_STARS + " ⭐)");
+    celebrate();
   }
 
   // colour the multiple choice buttons
@@ -799,13 +940,17 @@ function submitAnswer(v){
       msg += ' +1 ⭐';
     }
     $('feedback').innerHTML = msg;
+    sfx('right');
+    petReact('bounce');
   } else {
     game.streak = 0;
     game.retry.push({table:q.table, n:q.n, due:game.qCount+3});   // ask it again in a few questions
     const fact = `${q.table} × ${q.n} = ${q.product}`;
+    sfx('wrong');
+    petReact('shake');
     if(game.mode==='practice'){
       game.waiting = true;   // stay on screen until Jacob taps Continue
-      $('feedback').innerHTML = `❌ Not quite!<br><b>${fact}</b>`;
+      $('feedback').innerHTML = `❌ Not quite!<br><b>${fact}</b>` + dotsHTML(q.table, q.n);
       $('typeArea').style.display = 'none';
       $('continueBtn').style.display = 'block';
       $('continueBtn').focus();
@@ -845,6 +990,35 @@ function checkAchievements(){
   if(won.length){
     toast('🏆 Trophy Unlocked!\n' + won.slice(0,3).join('\n') +
           (won.length>3 ? '\n…and ' + (won.length-3) + ' more!' : ''));
+    celebrate();
+  }
+
+  // a new table opens up on the learning path
+  const openNow = PATH.filter(isUnlockedByPath);
+  if(!Array.isArray(data.seenUnlocked)){
+    data.seenUnlocked = openNow;            // first time with this version: no fuss
+  } else {
+    const fresh = openNow.filter(t=>!data.seenUnlocked.includes(t));
+    if(fresh.length){
+      data.seenUnlocked = openNow;
+      toast('🔓 New table unlocked: the ' + fresh.join(' and ') + ' times table!');
+      celebrate();
+    }
+  }
+
+  // the pet grows as facts are mastered
+  const si = petStageIndex();
+  if(data.petStage === undefined){
+    data.petStage = si;
+  } else if(si !== data.petStage){
+    const grew = si > data.petStage;
+    data.petStage = si;
+    const pet = equippedPet();
+    if(grew && pet){
+      toast('🎉 Your pet grew! It is now a ' + PET_STAGES[si].name + ' ' + pet.name + '!');
+      celebrate();
+    }
+    renderGamePet();
   }
 }
 
@@ -858,10 +1032,12 @@ function endChallenge(){
     data.perfectChallenge = true;
   }
 
+  let newBest = false;
   let msg = '🏁 Challenge Complete!\n\nScore: ' + game.score;
   if(game.prevBest>0 && game.score>game.prevBest){
     msg += '\n🎉 New personal best! (your old best was ' + game.prevBest + ')';
     data.pbCount++;
+    newBest = true;
   } else if(game.prevBest>0){
     msg += '\nYour best is ' + game.prevBest + '. Have another go to beat it!';
   } else {
@@ -878,6 +1054,7 @@ function endChallenge(){
 
   alert(msg);
   showScreen('home');
+  if(newBest) celebrate();
 }
 
 /* ---------- Learn screen ---------- */
@@ -951,7 +1128,9 @@ function renderLearn(){
       <h3>The ${t} times table</h3>
       ${rows}
     </div>
-    <button onclick="practiseTable(${t})">Practise the ${t} times table</button>`;
+    ${isUnlocked(t)
+      ? `<button onclick="practiseTable(${t})">Practise the ${t} times table</button>`
+      : `<div class="card center note">🔒 Practice for this table opens when you master ${UNLOCK_AT} facts of the ${PATH[PATH.indexOf(t)-1]} times table. You can still learn it here!</div>`}`;
 }
 
 function practiseTable(t){
@@ -1168,27 +1347,279 @@ function restoreBackup(){
 function openSettings(){
   const pin = prompt('Enter Parent PIN');
   if(pin !== PIN) return;
-  const action = prompt('Parent Settings\n\n1 = Reset Progress\n2 = Give Bonus Stars\n3 = Show Weakest Facts\n4 = Backup / Restore Progress');
-  if(action==='1' && confirm('Reset all progress?')){
-    try{ localStorage.removeItem('kirfData'); }catch(e){}
-    alert('Progress reset');
-    location.reload();
-  } else if(action==='2'){
-    const n = parseInt(prompt('How many stars to give?'), 10);
-    if(n > 0){
-      data.stars += n;
-      save();
-      refreshHome();
-      alert('Added ' + n + ' stars');
-    }
-  } else if(action==='4'){
-    showBackup();
-  } else if(action==='3'){
-    const list = trickyFacts(10);
-    alert(list.length
-      ? 'Weakest facts:\n\n' + list.map(f=>`${f.t} × ${f.n} = ${f.t*f.n}   (${f.wrong} wrong, ${f.right} right)`).join('\n')
-      : 'No weak facts yet. Nothing has been answered wrongly (or they have all been mastered).');
+  updateUnlockBtn();
+  showScreen('parent');
+}
+
+function updateUnlockBtn(){
+  $('unlockBtn').innerText = '🔓 Unlock all tables: ' + (data.unlockAll ? 'ON' : 'off');
+}
+
+function toggleUnlockAll(){
+  data.unlockAll = !data.unlockAll;
+  save();
+  updateUnlockBtn();
+  toast(data.unlockAll ? 'All tables are now open.' : 'Tables now open as Jacob masters the one before.');
+}
+
+function giveStars(){
+  const n = parseInt(prompt('How many stars to give?'), 10);
+  if(n > 0){
+    data.stars += n;
+    save();
+    refreshHome();
+    alert('Added ' + n + ' stars');
   }
+}
+
+function showWeakest(){
+  const list = trickyFacts(10);
+  alert(list.length
+    ? 'Weakest facts:\n\n' + list.map(f=>`${f.t} × ${f.n} = ${f.t*f.n}   (${f.wrong} wrong, ${f.right} right)`).join('\n')
+    : 'No weak facts yet. Nothing has been answered wrongly (or they have all been mastered).');
+}
+
+function resetProgress(){
+  if(!confirm('Reset ALL of Jacob\'s progress?\n\nThis cannot be undone. Use Backup / Restore first if you might want it back.')) return;
+  try{ localStorage.removeItem('kirfData'); }catch(e){}
+  alert('Progress reset');
+  location.reload();
+}
+
+/* ---------- Pet, sounds and confetti ---------- */
+function updatePetLines(){
+  const pet = equippedPet();
+  const m = masteredCount(data);
+  const si = petStageIndex();
+  const st = PET_STAGES[si];
+  const next = PET_STAGES[si+1];
+  if(!pet){
+    $('petLine').innerText = '🐾 Get a pet in the Star Shop. It grows as you master facts!';
+  } else {
+    $('petLine').innerText = st.name + ' ' + pet.name +
+      (next ? ' · grows again at ' + next.min + ' facts mastered (you have ' + m + ')' : ' · fully grown! 🎉');
+  }
+  const f = focusTable();
+  $('focusLine').innerText = '🗺️ Up next: the ' + f + ' times table (' + tableMasteredCount(data, f) + '/12 mastered)';
+}
+
+function renderGamePet(){
+  const el = $('gamePet');
+  const pet = equippedPet();
+  if(!pet){ el.innerHTML = ''; return; }
+  const st = PET_STAGES[petStageIndex()];
+  el.innerHTML = (st.crown ? '<div class="crown">👑</div>' : '') +
+                 '<div class="petface" style="font-size:' + st.size + 'px">' + pet.icon + '</div>';
+}
+
+function petReact(kind){
+  const el = $('gamePet');
+  if(!el.firstChild) return;
+  el.classList.remove('bounce','shake');
+  void el.offsetWidth;            // restart the animation
+  el.classList.add(kind);
+}
+
+let audioCtx = null;
+function tone(freq, when, dur, type, vol){
+  const ctx = audioCtx;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type || 'sine';
+  o.frequency.value = freq;
+  const t0 = ctx.currentTime + when;
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g);
+  g.connect(ctx.destination);
+  o.start(t0);
+  o.stop(t0 + dur + 0.05);
+}
+
+function sfx(kind){
+  if(!data.sound) return;
+  try{
+    if(!audioCtx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      audioCtx = new AC();
+    }
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    if(kind==='right'){ tone(660, 0, .10); tone(880, .09, .16); }
+    else if(kind==='wrong'){ tone(280, 0, .22, 'triangle', .12); }      // soft low blip, nothing harsh
+    else if(kind==='start'){ tone(520, 0, .08, 'sine', .08); }
+    else if(kind==='fanfare'){ [523,659,784,1047,1319].forEach((f,i)=>tone(f, i*.11, .25, 'sine', .14)); }
+  }catch(e){}
+}
+
+function confetti(){
+  try{
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = $('confetti');
+    const colors = ['#f59e0b','#ef4444','#22c55e','#3b82f6','#a855f7','#ec4899'];
+    for(let i=0;i<50;i++){
+      const d = document.createElement('div');
+      d.className = 'cf';
+      d.style.left = (Math.random()*100) + '%';
+      d.style.background = colors[i % colors.length];
+      d.style.animationDuration = (1.6 + Math.random()*1.4) + 's';
+      d.style.animationDelay = (Math.random()*0.4) + 's';
+      box.appendChild(d);
+      setTimeout(()=>d.remove(), 3500);
+    }
+  }catch(e){}
+}
+
+let celebrateTimer = null;
+function celebrate(){
+  if(celebrateTimer) return;      // one burst at a time, even if several things happen at once
+  celebrateTimer = setTimeout(()=>{
+    celebrateTimer = null;
+    sfx('fanfare');
+    confetti();
+  }, 250);
+}
+
+/* ---------- Dots shown after a mistake ---------- */
+function dotsHTML(cols, rows){
+  let h = '';
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++) h += '<div class="sdot' + (r%2 ? ' alt' : '') + '"></div>';
+  }
+  return '<div class="sdots" style="grid-template-columns:repeat(' + cols + ',10px)">' + h + '</div>' +
+         '<div class="dotcap">' + rows + (rows===1 ? ' row' : ' rows') + ' of ' + cols + '</div>';
+}
+
+/* ---------- Learning path screen ---------- */
+function showPath(){
+  showScreen('path');
+  const focus = focusTable();
+  let h = '';
+  PATH.forEach((t,i)=>{
+    const m = tableMasteredCount(data, t);
+    const open = isUnlocked(t);
+    let badge, cls = 'card';
+    if(m>=12) badge = '✅ Mastered!';
+    else if(!open){ badge = '🔒 Locked'; cls += ' pathlocked'; }
+    else if(t===focus){ badge = '👉 Up next'; cls += ' pathcurrent'; }
+    else badge = '🔓 Open';
+    let extra = '';
+    if(!open){
+      const prev = PATH[i-1];
+      extra = '<div class="note">Get ' + UNLOCK_AT + ' facts of the ' + prev + ' times table green to open this one (you have ' + tableMasteredCount(data, prev) + ').</div>';
+    }
+    h += '<div class="' + cls + '">' +
+         '<div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:20px">' + t + ' times table</b><span>' + badge + '</span></div>' +
+         '<div class="bar"><div style="width:' + Math.round(m/12*100) + '%"></div></div>' +
+         '<div class="note">' + m + ' of 12 facts mastered</div>' + extra +
+         '<div class="row">' +
+           (open ? '<button class="small" onclick="practiseTable(' + t + ')">Practise</button>' : '') +
+           '<button class="small secondary" onclick="showLearn(' + t + ')">Learn</button>' +
+         '</div></div>';
+  });
+  $('pathList').innerHTML = h;
+}
+
+/* ---------- Daily log and weekly summary ---------- */
+function recordDay(table, n, correct, preMastered){
+  if(data.histBase < 0) data.histBase = preMastered;       // where he started when tracking began
+  const today = todayStr(0);
+  const day = data.days[today] || (data.days[today] = {a:0, c:0, t:{}, w:{}, m:0});
+  day.a++;
+  if(correct) day.c++;
+  const tt = day.t[table] || (day.t[table] = [0,0]);
+  tt[0]++;
+  if(correct) tt[1]++;
+  if(!correct){
+    const k = table + 'x' + n;
+    day.w[k] = (day.w[k] || 0) + 1;
+  }
+  day.m = masteredCount(data);
+  const keys = Object.keys(data.days).sort();               // keep about 10 weeks
+  while(keys.length > 70) delete data.days[keys.shift()];
+}
+
+function dayLabel(k){
+  try{ return new Date(k + 'T12:00:00').toLocaleDateString('en-GB', {weekday:'short'}); }
+  catch(e){ return k.slice(5); }
+}
+
+function weekStats(startOffset){      // the 7 days ending startOffset days ago
+  const out = {a:0, c:0, days:0, t:{}, w:{}, list:[]};
+  for(let i=startOffset+6;i>=startOffset;i--){
+    const k = todayStr(i);
+    const d = data.days[k];
+    out.list.push({k:k, a:d ? d.a : 0});
+    if(!d) continue;
+    out.a += d.a;
+    out.c += d.c;
+    if(d.a>0) out.days++;
+    Object.keys(d.t).forEach(t=>{
+      const o = out.t[t] || (out.t[t] = [0,0]);
+      o[0] += d.t[t][0];
+      o[1] += d.t[t][1];
+    });
+    Object.keys(d.w).forEach(f=>{ out.w[f] = (out.w[f] || 0) + d.w[f]; });
+  }
+  return out;
+}
+
+function showSummary(){
+  showScreen('summary');
+  const cur = weekStats(0), prev = weekStats(7);
+  const mNow = masteredCount(data);
+  const older = Object.keys(data.days).sort().filter(k=>k < todayStr(6));
+  const base = older.length ? data.days[older[older.length-1]].m
+             : (data.histBase >= 0 ? data.histBase : mNow);
+  const delta = mNow - base;
+  const pct = cur.a ? Math.round(cur.c/cur.a*100) : 0;
+  const max = Math.max(1, ...cur.list.map(x=>x.a));
+
+  const bars = cur.list.map(x =>
+    '<div class="sumbar"><span class="lab">' + dayLabel(x.k) + '</span>' +
+    '<div class="fill" style="width:' + Math.round(x.a/max*65) + '%"></div><span>' + x.a + '</span></div>').join('');
+
+  const tkeys = Object.keys(cur.t).map(Number).sort((a,b)=>a-b);
+  const trows = tkeys.map(t=>{
+    const a = cur.t[t][0], c = cur.t[t][1];
+    const acc = Math.round(c/a*100);
+    let trend = '';
+    const p = prev.t[t];
+    if(p && p[0]>=5 && a>=5){
+      const pacc = Math.round(p[1]/p[0]*100);
+      if(acc-pacc >= 5) trend = ' <span class="up">↑ up from ' + pacc + '%</span>';
+      else if(pacc-acc >= 5) trend = ' <span class="down">↓ down from ' + pacc + '%</span>';
+      else trend = ' (steady)';
+    }
+    return '<div class="stat">' + t + '×: <b>' + acc + '%</b> right <span class="note">(' + a + ' questions)</span>' + trend + '</div>';
+  }).join('') || '<div class="note">No questions answered in the last 7 days.</div>';
+
+  const missed = Object.keys(cur.w).map(k=>{
+    const p = k.split('x').map(Number);
+    return {t:p[0], n:p[1], c:cur.w[k]};
+  }).sort((a,b)=>b.c-a.c).slice(0,5);
+  const mrows = missed.length
+    ? missed.map(f=>'<div class="stat">' + f.t + ' × ' + f.n + ' = ' + (f.t*f.n) + ' <span class="note">(missed ' + f.c + '×)</span></div>').join('')
+    : '<div class="note">' + (cur.a ? 'Nothing missed this week. 🌟' : 'No questions answered in the last 7 days.') + '</div>';
+
+  const f = focusTable();
+  const tricky = trickyFacts(3).map(x=>x.t + ' × ' + x.n).join(', ');
+
+  $('summaryBody').innerHTML =
+    '<div class="card">' +
+      '<div class="stat">📅 Practised on <b>' + cur.days + '</b> of the last 7 days</div>' +
+      '<div class="stat">❓ <b>' + cur.a + '</b> questions · <b>' + pct + '%</b> right</div>' +
+      '<div class="stat">🟩 <b>' + mNow + '</b> of 132 facts mastered (' + (delta>=0 ? '+' : '') + delta + ' this week)</div>' +
+      '<div class="stat">🔥 Days in a row: <b>' + (data.dayStreak || 0) + '</b></div>' +
+    '</div>' +
+    '<div class="card"><h3>Questions each day</h3>' + bars + '</div>' +
+    '<div class="card"><h3>Tables this week</h3>' + trows + '</div>' +
+    '<div class="card"><h3>Most missed this week</h3>' + mrows + '</div>' +
+    '<div class="card"><h3>Suggested focus</h3>' +
+      '<div class="note">Up next on the learning path: the <b>' + f + '</b> times table (' + tableMasteredCount(data, f) + '/12 mastered).' +
+      (tricky ? ' Tricky facts to revisit: ' + tricky + '.' : '') + '</div></div>' +
+    '<div class="note">Note: a fact only turns green when typed correctly 3 times in a row, so progress shows most clearly when he types answers rather than choosing from 4.</div>';
 }
 
 // Physical keyboard still works: digits, Backspace, Enter
