@@ -19,7 +19,12 @@ button:disabled{background:#94a3b8;cursor:default}
 .question{font-size:42px;text-align:center;margin:20px 0}
 .question.long{font-size:28px}
 .qsub{font-size:16px;color:#64748b;margin-top:6px}
-input[type=number]{width:150px;font-size:36px;text-align:center;display:block;margin:auto}
+#answer{width:150px;font-size:36px;text-align:center;display:block;margin:auto;height:56px;border:2px solid #cbd5e1;border-radius:10px;background:#fff;color:#1b2b43}
+button,.gc,.factrow{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:320px;margin:12px auto 0}
+.keypad button{margin:0;padding:16px 0;font-size:30px}
+.keypad button.keydel{background:#64748b}
+.keypad button.keygo{background:#16a34a}
 .center{text-align:center}
 .trophy{padding:8px;margin:4px 0;border-radius:10px}
 .locked{background:#ddd}
@@ -131,8 +136,8 @@ label{display:block;padding:4px 0;font-size:18px}
   <div class="question" id="question"></div>
   <div class="center"><button class="small secondary" id="hearBtn" onclick="hearAgain()">🔊 Hear again</button></div>
   <div id="typeArea">
-    <input id="answer" type="number" inputmode="numeric" autocomplete="off">
-    <button onclick="submitTyped()">Answer</button>
+    <input id="answer" type="text" readonly inputmode="none" autocomplete="off">
+    <div class="keypad" id="keypad"></div>
   </div>
   <div id="choices" class="choicegrid"></div>
   <div id="feedback" class="center"></div>
@@ -365,7 +370,26 @@ const $ = id => document.getElementById(id);
   }
   $('tableBoxes').innerHTML = html;
   if(!('speechSynthesis' in window)) $('hearBtn').style.display = 'none';
+
+  // On-screen number pad for typed answers (no iPad keyboard needed)
+  const keys = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
+  keys.forEach(k=>{
+    const b = document.createElement('button');
+    b.textContent = k;
+    if(k==='⌫'){ b.className = 'keydel'; b.onclick = ()=>pressKey('del'); }
+    else if(k==='✓'){ b.className = 'keygo'; b.onclick = ()=>pressKey('go'); }
+    else b.onclick = ()=>pressKey(k);
+    $('keypad').appendChild(b);
+  });
 })();
+
+function pressKey(k){
+  if(!game.active || game.locked || game.waiting || !game.q || game.q.choices) return;
+  const box = $('answer');
+  if(k==='del') box.value = box.value.slice(0,-1);
+  else if(k==='go') submitTyped();
+  else if(box.value.length < 3) box.value += k;
+}
 
 function showScreen(id){
   document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
@@ -612,7 +636,6 @@ function createQuestion(){
   game.locked = false;
   if(!useChoices){
     $('answer').value = '';
-    $('answer').focus();
   }
   speak(q.spoken);
 }
@@ -1088,10 +1111,12 @@ function openSettings(){
   }
 }
 
-// Enter key: answer a typed question, or continue after a wrong answer
+// Physical keyboard still works: digits, Backspace, Enter
 document.addEventListener('keydown', e=>{
-  if(e.key!=='Enter' || !game.active) return;
-  if(!$('game').classList.contains('active')) return;
+  if(!game.active || !$('game').classList.contains('active')) return;
+  if(/^[0-9]$/.test(e.key)){ pressKey(e.key); return; }
+  if(e.key==='Backspace'){ pressKey('del'); return; }
+  if(e.key!=='Enter') return;
   if(e.target.tagName==='BUTTON') return;      // buttons handle Enter themselves
   e.preventDefault();
   if(game.waiting) nextQuestion();
